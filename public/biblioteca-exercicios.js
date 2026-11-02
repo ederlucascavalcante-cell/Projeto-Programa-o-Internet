@@ -169,8 +169,8 @@ const Biblioteca = (function () {
             inputBusca.focus();
         });
 
-        selectMusculo.querySelectorAll('.option').forEach(function (opt) {
-            opt.addEventListener('click', renderizarLista);
+        selectMusculo.querySelector('.select-options').addEventListener('click', function (e) {
+            if (e.target.closest('.option')) renderizarLista();
         });
 
         listaEl.addEventListener('click', function (e) {
@@ -201,7 +201,6 @@ const Biblioteca = (function () {
         const nomeInput = document.getElementById('pers-nome-exercicio');
         const selectPrimario = document.getElementById('pers-select-primario');
         const selectSecundario = document.getElementById('pers-select-secundario');
-        const descInput = document.getElementById('pers-desc-exercicio');
         const nomeErroEl = document.getElementById('pers-nome-erro');
         const primarioErroEl = document.getElementById('pers-primario-erro');
 
@@ -259,7 +258,6 @@ const Biblioteca = (function () {
                         nome: nome,
                         grupo_primario_chave: primarioChave,
                         secundarios: secundariosChaves,
-                        descricao: descInput.value.trim()
                     })
                 });
                 const dados = await resposta.json();

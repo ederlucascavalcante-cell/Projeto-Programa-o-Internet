@@ -250,6 +250,7 @@ document.addEventListener('DOMContentLoaded', async function () {
     let mesExibido = { ano: mesAtual.ano, mes: mesAtual.mes };
     let treinosPorDia = {};
     let requisicaoCalendario = 0;
+    let diaAberto = null;
 
     function doisDigitos(n) { return String(n).padStart(2, '0'); }
     function chaveMes(m) { return m.ano + '-' + doisDigitos(m.mes + 1); }
@@ -264,6 +265,16 @@ document.addEventListener('DOMContentLoaded', async function () {
             item.textContent = t.nome_treino + ' — ' + numero(t.volume_total_kg, 0) + ' kg';
             lista.appendChild(item);
         });
+    }
+
+    function alternarDetalheDia(chave, treinos) {
+        if (diaAberto === chave) {
+            diaAberto = null;
+            calendarioDetalheEl.hidden = true;
+            return;
+        }
+        diaAberto = chave;
+        mostrarDetalheDia(chave, treinos);
     }
 
     function desenharCalendario() {
@@ -285,7 +296,7 @@ document.addEventListener('DOMContentLoaded', async function () {
             celula.innerHTML = '<span>' + dia + '</span><small>' + (treinos ? '✓' : '&nbsp;') + '</small>';
             if (treinos) {
                 celula.type = 'button';
-                celula.addEventListener('click', function () { mostrarDetalheDia(chave, treinos); });
+                celula.addEventListener('click', function () { alternarDetalheDia(chave, treinos); });
             }
             calendarioGridEl.appendChild(celula);
         }
@@ -297,6 +308,7 @@ document.addEventListener('DOMContentLoaded', async function () {
             .toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
         btnMesSeguinte.disabled = mesExibido.ano === mesAtual.ano && mesExibido.mes === mesAtual.mes;
         calendarioDetalheEl.hidden = true;
+        diaAberto = null;
 
         try {
             const treinos = await buscarJson('/api/estatisticas/calendario?mes=' + chaveMes(mesExibido));

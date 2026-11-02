@@ -53,7 +53,7 @@ async function listarGruposMusculares() {
 // não existe caminho pra criar exercício global pela API — isso é dado de
 // catálogo, curado, não input de usuário final).
 // Lança DadosInvalidosError se a chave do grupo primário não existir.
-async function criarPersonalizado(usuarioId, { nome, grupoPrimarioChave, secundarios, descricao }) {
+async function criarPersonalizado(usuarioId, { nome, grupoPrimarioChave, secundarios }) {
     return comConexao(async conexao => {
         const [grupoPrimario] = await conexao.query(
             'SELECT id FROM grupos_musculares WHERE chave = ?', [grupoPrimarioChave]
@@ -62,8 +62,8 @@ async function criarPersonalizado(usuarioId, { nome, grupoPrimarioChave, secunda
 
         return comTransacao(conexao, async () => {
             const [resultado] = await conexao.query(
-                'INSERT INTO exercicios (usuario_id, nome, grupo_primario_id, descricao) VALUES (?, ?, ?, ?)',
-                [usuarioId, nome.trim(), grupoPrimario[0].id, descricao || null]
+                'INSERT INTO exercicios (usuario_id, nome, grupo_primario_id) VALUES (?, ?, ?)',
+                [usuarioId, nome.trim(), grupoPrimario[0].id]
             );
             const exercicioId = resultado.insertId;
 

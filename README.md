@@ -4,11 +4,13 @@
 
 ## O que NÃO foi feito
 
-- **RF01** - Consistência Semanal: Permitir editar a aba de consistência semanal, selecionando quais dias devem ser contabilizados.
-- **RF02** - Rotina em Segundo Plano: O sistema deve manter a rotina de treino e os temporizadores ativos e com o estado preservado quando o usuário sair da tela, mas não abandonar a execução.
 - **RNF01** - Compatibilidade e Suporte Mobile: O sistema deve ser compatível e otimizado para execução em dispositivos móveis (smartphones), garantindo interface responsiva e bom desempenho
-- **RF03** - Alerta Personalizado: Implementar o componente de alerta customizado com as opções de OK / Cancelar.
-- **RF04** - Correções estéticas: Remover emojis e icons desarmônicos e melhor escrever alguns nomes
+- **RF01** - Alerta Personalizado: Implementar o componente de alerta customizado com as opções de OK / Cancelar.
+- **RF02** - Correções estéticas: Remover emojis e icons desarmônicos e melhor escrever alguns nomes
+- **RF03** - Ampliação da exibição no calendário: Possibilitar a exibição simples do treino completo, não apenas nome do treino e volume load.
+- **RF04** - Rotina em Segundo Plano: O sistema deve manter a rotina de treino e os temporizadores ativos e com o estado preservado quando o usuário sair da tela, mas não abandonar a execução.
+
+
 
 ## Segurança — pontos que valem atenção antes de considerar isso pronto
 

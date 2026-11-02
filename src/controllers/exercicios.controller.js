@@ -24,7 +24,7 @@ async function listarGruposMusculares(req, res) {
 
 // POST /api/exercicios — cadastra exercício PERSONALIZADO do usuário logado.
 async function criar(req, res) {
-    const { nome, grupo_primario_chave, secundarios, descricao } = req.body;
+    const { nome, grupo_primario_chave, secundarios } = req.body;
 
     if (!nome || !nome.trim()) return res.status(400).json({ erro: 'Nome do exercício é obrigatório.' });
     if (!grupo_primario_chave) return res.status(400).json({ erro: 'Agrupamento primário é obrigatório.' });
@@ -33,8 +33,7 @@ async function criar(req, res) {
         const id = await ExercicioModel.criarPersonalizado(req.session.usuarioId, {
             nome,
             grupoPrimarioChave: grupo_primario_chave,
-            secundarios,
-            descricao
+            secundarios
         });
         res.status(201).json({ id });
     } catch (erro) {
