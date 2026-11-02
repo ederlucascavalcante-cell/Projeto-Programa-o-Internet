@@ -158,6 +158,10 @@ document.addEventListener('DOMContentLoaded', async function () {
         }
     });
 
+    // Vindo do atalho "Registrar Peso Atual" de usuario.html: já deixa o campo
+    // em foco (e rola até ele) em vez de a pessoa ter que procurá-lo na página.
+    if (window.location.hash === '#registrar-peso') inputPeso.focus();
+
     // ---------- Estatísticas por semana (volume ou duração) ----------
 
     const graficoSemanalEl = document.getElementById('grafico-semanal');

@@ -37,6 +37,10 @@ document.addEventListener('DOMContentLoaded', async function () {
         window.location.href = 'meu-treino.html';
     });
 
+    document.getElementById('btn-registrar-peso').addEventListener('click', function () {
+        window.location.href = 'perfil.html#registrar-peso';
+    });
+
     document.getElementById('btn-nova-rotina').addEventListener('click', function () {
         window.location.href = 'rotina-editor.html';
     });
