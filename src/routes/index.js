@@ -12,5 +12,6 @@ router.use('/exercicios', require('./exercicios.routes'));
 router.use('/treinos', require('./treinos.routes'));
 router.use('/perfil', require('./perfil.routes'));
 router.use('/estatisticas', require('./estatisticas.routes'));
+router.use('/consistencia', require('./consistencia.routes'));
 
 module.exports = router;

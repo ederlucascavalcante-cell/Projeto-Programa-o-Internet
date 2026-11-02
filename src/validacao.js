@@ -23,4 +23,12 @@ function mesValido(mes) {
     return typeof mes === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(mes);
 }
 
-module.exports = { emailValido, senhaValida, mesValido };
+// Dias da semana da meta: de 1 a 7 inteiros distintos, 0 (domingo) a 6 (sábado).
+function diasDaSemanaValidos(dias) {
+    return Array.isArray(dias)
+        && dias.length >= 1 && dias.length <= 7
+        && dias.every(d => Number.isInteger(d) && d >= 0 && d <= 6)
+        && new Set(dias).size === dias.length;
+}
+
+module.exports = { emailValido, senhaValida, mesValido, diasDaSemanaValidos };

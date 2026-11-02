@@ -137,4 +137,5 @@ document.addEventListener('DOMContentLoaded', async function () {
     }
 
     carregarRotinas();
+    iniciarConsistencia();
 });

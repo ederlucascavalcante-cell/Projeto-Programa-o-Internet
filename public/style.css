@@ -317,16 +317,21 @@ button:hover { background: #16a084e5; }
 /* Grid Dias da Semana */
 .dias-semana-grid {
     display: grid; grid-template-columns: repeat(7, 1fr); 
-    gap: 6px; text-align: center; margin-top: 10px;
+    gap: 6px; text-align: center; margin-top: 10px; margin-bottom: 10px;
 }
-
 .dia-item {
     background-color: #121212; border: 1px solid #182A3A; border-radius: 6px; padding: 8px 0; 
     color: #718096; font-size: 11px; display: flex; flex-direction: column; gap: 4px;
 }
+.dia-item.planejado { border-color: #a0aec0; color: #ffffff; }
+
+.dias-semana-grid.editando .dia-item { cursor: pointer; }
+.dias-semana-grid.editando .dia-item:hover { background-color: #182A3A; }
+
+#widget-consistencia [hidden] { display: none !important; }
+#widget-consistencia .rotina-erro { margin-top: 10px; }
 
 .dia-item.concluido { background-color: rgba(37, 198, 150, 0.1); border-color: #25C696; color: #25C696; }
-
 .dia-item.hoje { border-color: #1e88e5; color: #1e88e5; }
 
 /* Barra de Progresso */

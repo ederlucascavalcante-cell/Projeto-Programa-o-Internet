@@ -40,7 +40,6 @@
                      treino livre, sem rotina associada. -->
                 <div class="card-proximo-treino">
                     <div class="proximo-header">
-                        <span>TREINO LIVRE</span>
                     </div>
                     <h2>Começar um treino agora</h2>
                     <p class="detalhes-treino">Sem rotina associada — adicione exercícios livremente durante o treino.</p>
@@ -69,39 +68,18 @@
             <!-- LATERAL FIXA (PAINEL DE STATS E ATALHOS) -->
             <aside class="sidebar-fixa">
 
-                <!-- Os três widgets abaixo continuam com dado fixo de mockup.
-                     Não fazem parte do que foi pedido nesta rodada (autenticação,
-                     rotinas, treino ativo, histórico, exercício personalizado) —
-                     calcular consistência semanal e progresso de meta a partir do
-                     histórico real é trabalho novo, não uma reconexão simples. -->
-                <div class="widget-card">
-                    <div class="widget-title">
+                <div class="widget-card" id="widget-consistencia">
+                    <div class="widget-title com-controles">
                         <h3>Consistência Semanal</h3>
-                        <span class="valor-frequencia">4/5 Dias</span>
+                        <span class="valor-frequencia" id="valor-frequencia">...</span>
                     </div>
-                    <div class="dias-semana-grid">
-                        <div class="dia-item concluido"><span>D</span><small>✓</small></div>
-                        <div class="dia-item concluido"><span>S</span><small>✓</small></div>
-                        <div class="dia-item concluido"><span>T</span><small>✓</small></div>
-                        <div class="dia-item concluido"><span>Q</span><small>✓</small></div>
-                        <div class="dia-item hoje"><span>Q</span><small>•</small></div>
-                        <div class="dia-item"><span>S</span><small>-</small></div>
-                        <div class="dia-item"><span>S</span><small>-</small></div>
+                    <div class="dias-semana-grid" id="grade-semana"></div>
+                    <p class="rotina-erro" id="erro-consistencia"></p>
+                    <div class="atalhos-lista">
+                        <button class="btn-atalho" id="btn-editar-meta">Editar dias da semana</button>
+                        <button class="btn-iniciar-treino" id="btn-salvar-meta" hidden>Salvar</button>
+                        <button class="btn-atalho" id="btn-cancelar-meta" hidden>Cancelar</button>
                     </div>
-                </div>
-
-                <div class="widget-card">
-                    <div class="widget-title">
-                        <h3>Meta de Carga Semanal</h3>
-                    </div>
-                    <div class="progress-info">
-                        <span>Volume Levantado</span>
-                        <strong>14.250 kg</strong>
-                    </div>
-                    <div class="barra-progresso-bg">
-                        <div class="barra-progresso-fill" style="width: 75%;"></div>
-                    </div>
-                    <span class="meta-subtext">75% da sua meta alcançada (18.000 kg)</span>
                 </div>
 
                 <div class="widget-card">
@@ -121,6 +99,7 @@
         <p>Para quaisquer dúvidas, relatos de experiências ou sugestões, contate o email: eder.oliveira@escolar.ifrn.edu</p>
     </footer>
 
+    <script src="consistencia.js"></script>
     <script src="usuario.js"></script>
 </body>
 

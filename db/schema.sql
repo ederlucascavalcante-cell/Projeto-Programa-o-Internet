@@ -58,6 +58,20 @@ CREATE TABLE usuarios (
     CONSTRAINT uq_usuarios_email UNIQUE (email)
 ) ENGINE=InnoDB;
 
+-- Dias da semana que o usuário quer treinar (0 = domingo ... 6 = sábado).
+-- Diferente de meta_volume_semanal_kg, aqui é um CONJUNTO de valores, não um
+-- valor único: guardar "1,3,5" numa coluna obrigaria a parsear texto e o banco
+-- não conseguiria validar. Uma linha por dia escolhido resolve os dois problemas.
+-- A frequência REALIZADA continua derivada de treinos_realizados (não é guardada).
+CREATE TABLE usuario_dias_meta (
+    usuario_id  INT UNSIGNED NOT NULL,
+    dia_semana  TINYINT      NOT NULL,
+
+    PRIMARY KEY (usuario_id, dia_semana),
+    CONSTRAINT fk_dias_meta_usuario
+        FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE,
+    CONSTRAINT chk_dia_semana CHECK (dia_semana BETWEEN 0 AND 6)
+) ENGINE=InnoDB;
 
 -- ============================================================================
 -- 2. GRUPOS MUSCULARES (tabela de referência)
