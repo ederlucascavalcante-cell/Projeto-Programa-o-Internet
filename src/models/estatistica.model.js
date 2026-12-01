@@ -14,13 +14,14 @@ const PESO_GRUPO_SECUNDARIO = 0.5;
 const SEMANAS_NO_GRAFICO = 8;
 
 // Início de cada período, calculado pelo banco (mesmo relógio do NOW() que
-// grava iniciado_em). Semana começa na segunda (WEEKDAY: segunda = 0).
+// grava iniciado_em). date_trunc('week', ...) no Postgres começa na segunda
+// (igual ao WEEKDAY do MySQL, onde segunda = 0).
 // ATENÇÃO: estes valores são interpolados no SQL — por isso são constantes
 // do servidor, escolhidas por whitelist (periodoValido), nunca texto vindo do cliente.
 const INICIO_DO_PERIODO = {
-    semana: 'DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY)',
-    mes: "DATE_FORMAT(CURDATE(), '%Y-%m-01')",
-    ano: "DATE_FORMAT(CURDATE(), '%Y-01-01')"
+    semana: "date_trunc('week', CURRENT_DATE::timestamp)",
+    mes: "date_trunc('month', CURRENT_DATE::timestamp)",
+    ano: "date_trunc('year', CURRENT_DATE::timestamp)"
 };
 
 // O controller TEM que chamar isto antes de passar `periodo` pra volumeMuscular.
@@ -38,19 +39,21 @@ function somarDias(dataIso, dias) {
 // com zero: o gráfico de barras precisa do eixo contínuo, senão semana parada
 // simplesmente "some" e distorce a leitura.
 async function semanal(usuarioId) {
-    const [[{ segunda }]] = await pool.query(
-        "SELECT DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY), '%Y-%m-%d') AS segunda"
+    const { rows: [{ segunda }] } = await pool.query(
+        "SELECT to_char(date_trunc('week', CURRENT_DATE::timestamp), 'YYYY-MM-DD') AS segunda"
     );
 
-    const [linhas] = await pool.query(
-        `SELECT DATE_FORMAT(DATE_SUB(DATE(iniciado_em), INTERVAL WEEKDAY(iniciado_em) DAY), '%Y-%m-%d') AS inicio,
+    // Duração em minutos: FLOOR(EXTRACT(EPOCH ...) / 60) equivale ao
+    // TIMESTAMPDIFF(MINUTE, ...) do MySQL (que trunca).
+    const { rows: linhas } = await pool.query(
+        `SELECT to_char(date_trunc('week', iniciado_em), 'YYYY-MM-DD') AS inicio,
                 COUNT(*) AS treinos,
                 COALESCE(SUM(volume_total_kg), 0) AS volume_kg,
-                COALESCE(SUM(TIMESTAMPDIFF(MINUTE, iniciado_em, finalizado_em)), 0) AS duracao_min
+                COALESCE(SUM(FLOOR(EXTRACT(EPOCH FROM (finalizado_em - iniciado_em)) / 60)), 0) AS duracao_min
          FROM treinos_realizados
-         WHERE usuario_id = ? AND finalizado_em IS NOT NULL
-           AND iniciado_em >= DATE_SUB(DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY), INTERVAL ? WEEK)
-         GROUP BY inicio`,
+         WHERE usuario_id = $1 AND finalizado_em IS NOT NULL
+           AND iniciado_em >= date_trunc('week', CURRENT_DATE::timestamp) - $2::int * INTERVAL '1 week'
+         GROUP BY 1`,
         [usuarioId, SEMANAS_NO_GRAFICO - 1]
     );
 
@@ -76,14 +79,14 @@ async function semanal(usuarioId) {
 async function calendario(usuarioId, mes) {
     const primeiroDia = mes + '-01';
 
-    const [linhas] = await pool.query(
+    const { rows: linhas } = await pool.query(
         `SELECT id, nome_treino, volume_total_kg,
-                DATE_FORMAT(iniciado_em, '%Y-%m-%d') AS dia
+                to_char(iniciado_em, 'YYYY-MM-DD') AS dia
          FROM treinos_realizados
-         WHERE usuario_id = ? AND finalizado_em IS NOT NULL
-           AND iniciado_em >= ? AND iniciado_em < DATE_ADD(?, INTERVAL 1 MONTH)
+         WHERE usuario_id = $1 AND finalizado_em IS NOT NULL
+           AND iniciado_em >= $2::date AND iniciado_em < ($2::date + INTERVAL '1 month')
          ORDER BY iniciado_em`,
-        [usuarioId, primeiroDia, primeiroDia]
+        [usuarioId, primeiroDia]
     );
     return linhas.map(l => ({
         id: l.id,
@@ -99,23 +102,24 @@ async function calendario(usuarioId, mes) {
 // A query conta as séries por exercício UMA vez (subquery "sx") e só depois
 // distribui o peso pelos grupos (subquery "pg" = primário ∪ secundários).
 // Assim o filtro de usuário/período/finalizado aparece em um lugar só, e os
-// pesos 1,0/0,5 entram como parâmetros nomeados em vez de números soltos no SQL.
+// pesos 1,0/0,5 entram como parâmetros em vez de números soltos no SQL.
+// (No Postgres os parâmetros do UNION precisam de cast explícito: ::numeric.)
 async function volumeMuscular(usuarioId, periodo) {
-    const [linhas] = await pool.query(
+    const { rows: linhas } = await pool.query(
         `SELECT g.chave, g.rotulo, SUM(sx.total_series * pg.peso) AS series
          FROM (
              SELECT te.exercicio_id, COUNT(s.id) AS total_series
              FROM treinos_realizados t
              JOIN treino_exercicios te ON te.treino_id = t.id
-             JOIN treino_series s ON s.treino_exercicio_id = te.id AND s.concluida = 1
-             WHERE t.usuario_id = ? AND t.finalizado_em IS NOT NULL
+             JOIN treino_series s ON s.treino_exercicio_id = te.id AND s.concluida = TRUE
+             WHERE t.usuario_id = $1 AND t.finalizado_em IS NOT NULL
                AND t.iniciado_em >= ${INICIO_DO_PERIODO[periodo]}
              GROUP BY te.exercicio_id
          ) sx
          JOIN (
-             SELECT id AS exercicio_id, grupo_primario_id AS grupo_id, ? AS peso FROM exercicios
+             SELECT id AS exercicio_id, grupo_primario_id AS grupo_id, $2::numeric AS peso FROM exercicios
              UNION ALL
-             SELECT exercicio_id, grupo_id, ? AS peso FROM exercicio_grupos_secundarios
+             SELECT exercicio_id, grupo_id, $3::numeric AS peso FROM exercicio_grupos_secundarios
          ) pg ON pg.exercicio_id = sx.exercicio_id
          JOIN grupos_musculares g ON g.id = pg.grupo_id
          GROUP BY g.id, g.chave, g.rotulo

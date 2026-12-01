@@ -8,14 +8,15 @@ const { pool } = require('../config/db');
 
 const SALT_ROUNDS = 10;
 
-// Lança o erro do MySQL (ER_DUP_ENTRY) se o e-mail já existir; o controller decide o que responder.
+// Lança o erro do Postgres com code '23505' (unique_violation) se o e-mail já
+// existir; o controller decide o que responder. (No MySQL era 'ER_DUP_ENTRY'.)
 async function cadastrar({ nome, email, senha }) {
     const senhaHash = await bcrypt.hash(senha, SALT_ROUNDS);
-    const [resultado] = await pool.query(
-        'INSERT INTO usuarios (nome, email, senha_hash) VALUES (?, ?, ?)',
+    const resultado = await pool.query(
+        'INSERT INTO usuarios (nome, email, senha_hash) VALUES ($1, $2, $3) RETURNING id',
         [nome, email, senhaHash]
     );
-    return resultado.insertId;
+    return resultado.rows[0].id;
 }
 
 // Devolve { id, nome } se as credenciais conferem, ou null.
@@ -23,13 +24,13 @@ async function cadastrar({ nome, email, senha }) {
 // controller dá a MESMA mensagem nos dois casos, pra não facilitar enumeração
 // de e-mails cadastrados.
 async function autenticar(email, senha) {
-    const [linhas] = await pool.query(
-        'SELECT id, nome, senha_hash FROM usuarios WHERE email = ?',
+    const { rows } = await pool.query(
+        'SELECT id, nome, senha_hash FROM usuarios WHERE email = $1',
         [email]
     );
-    if (linhas.length === 0) return null;
+    if (rows.length === 0) return null;
 
-    const usuario = linhas[0];
+    const usuario = rows[0];
     const senhaConfere = await bcrypt.compare(senha, usuario.senha_hash);
     if (!senhaConfere) return null;
 
@@ -38,21 +39,21 @@ async function autenticar(email, senha) {
 
 // nome, e-mail e total de treinos finalizados (a métrica do hero do perfil).
 async function buscarPerfil(id) {
-    const [linhas] = await pool.query(
+    const { rows } = await pool.query(
         `SELECT u.nome, u.email,
                 (SELECT COUNT(*) FROM treinos_realizados t
                  WHERE t.usuario_id = u.id AND t.finalizado_em IS NOT NULL) AS total_treinos
          FROM usuarios u
-         WHERE u.id = ?`,
+         WHERE u.id = $1`,
         [id]
     );
-    return linhas.length === 0 ? null : linhas[0];
+    return rows.length === 0 ? null : rows[0];
 }
 
-// Lança ER_DUP_ENTRY se o novo e-mail já pertence a outra conta.
+// Lança erro com code '23505' se o novo e-mail já pertence a outra conta.
 async function atualizarPerfil(id, { nome, email }) {
     await pool.query(
-        'UPDATE usuarios SET nome = ?, email = ? WHERE id = ?',
+        'UPDATE usuarios SET nome = $1, email = $2 WHERE id = $3',
         [nome, email, id]
     );
 }

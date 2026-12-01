@@ -45,7 +45,7 @@ async function atualizar(req, res) {
         req.session.usuarioNome = nome;
         res.json({ nome, email });
     } catch (erro) {
-        if (erro.code === 'ER_DUP_ENTRY') {
+        if (erro.code === '23505') {
             return res.status(409).json({ erro: 'Já existe uma conta com esse email.' });
         }
         console.error(erro);

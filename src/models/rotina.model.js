@@ -12,36 +12,37 @@ const { NaoEncontradoError, DadosInvalidosError } = require('../erros');
 
 // Lista as rotinas do usuário, com contadores (o "4 Exercícios / 12 Séries
 // Totais" que já existe nos cards de usuario.html).
+// GROUP BY r.id basta no Postgres porque id é a chave primária de rotinas.
 async function listarPorUsuario(usuarioId) {
-    const [linhas] = await pool.query(
+    const { rows } = await pool.query(
         `SELECT r.id, r.nome, r.descricao, r.criado_em,
                 COUNT(re.id) AS total_exercicios,
                 COALESCE(SUM(re.series_alvo), 0) AS total_series_alvo
          FROM rotinas r
          LEFT JOIN rotina_exercicios re ON re.rotina_id = r.id
-         WHERE r.usuario_id = ?
+         WHERE r.usuario_id = $1
          GROUP BY r.id
          ORDER BY r.criado_em DESC`,
         [usuarioId]
     );
-    return linhas;
+    return rows;
 }
 
 // Detalhe de uma rotina com seus exercícios em ordem; null se não for do usuário.
 async function buscarDetalhe(id, usuarioId) {
-    const [rotinas] = await pool.query(
-        'SELECT id, nome, descricao FROM rotinas WHERE id = ? AND usuario_id = ?',
+    const { rows: rotinas } = await pool.query(
+        'SELECT id, nome, descricao FROM rotinas WHERE id = $1 AND usuario_id = $2',
         [id, usuarioId]
     );
     if (rotinas.length === 0) return null;
 
-    const [exercicios] = await pool.query(
+    const { rows: exercicios } = await pool.query(
         `SELECT re.id AS rotina_exercicio_id, re.ordem, re.series_alvo,
                 re.reps_alvo_min, re.reps_alvo_max,
                 e.id AS exercicio_id, e.nome, e.grupo_primario_id
          FROM rotina_exercicios re
          JOIN exercicios e ON e.id = re.exercicio_id
-         WHERE re.rotina_id = ?
+         WHERE re.rotina_id = $1
          ORDER BY re.ordem`,
         [id]
     );
@@ -58,11 +59,11 @@ async function criar(usuarioId, { nome, descricao, exercicios }) {
         await garantirExerciciosPermitidos(conexao, usuarioId, exercicios);
 
         return comTransacao(conexao, async () => {
-            const [resultado] = await conexao.query(
-                'INSERT INTO rotinas (usuario_id, nome, descricao) VALUES (?, ?, ?)',
+            const resultado = await conexao.query(
+                'INSERT INTO rotinas (usuario_id, nome, descricao) VALUES ($1, $2, $3) RETURNING id',
                 [usuarioId, nome.trim(), descricao || null]
             );
-            const rotinaId = resultado.insertId;
+            const rotinaId = resultado.rows[0].id;
 
             await inserirExerciciosDaRotina(conexao, rotinaId, exercicios);
             return rotinaId;
@@ -78,19 +79,19 @@ async function criar(usuarioId, { nome, descricao, exercicios }) {
 // Lança NaoEncontradoError (rotina não é do usuário) ou DadosInvalidosError.
 async function atualizar(id, usuarioId, { nome, descricao, exercicios }) {
     return comConexao(async conexao => {
-        const [rotinas] = await conexao.query(
-            'SELECT id FROM rotinas WHERE id = ? AND usuario_id = ?',
+        const rotinas = await conexao.query(
+            'SELECT id FROM rotinas WHERE id = $1 AND usuario_id = $2',
             [id, usuarioId]
         );
-        if (rotinas.length === 0) throw new NaoEncontradoError();
+        if (rotinas.rows.length === 0) throw new NaoEncontradoError();
 
         await garantirExerciciosPermitidos(conexao, usuarioId, exercicios);
 
         return comTransacao(conexao, async () => {
-            await conexao.query('UPDATE rotinas SET nome = ?, descricao = ? WHERE id = ?', [
+            await conexao.query('UPDATE rotinas SET nome = $1, descricao = $2 WHERE id = $3', [
                 nome.trim(), descricao || null, id
             ]);
-            await conexao.query('DELETE FROM rotina_exercicios WHERE rotina_id = ?', [id]);
+            await conexao.query('DELETE FROM rotina_exercicios WHERE rotina_id = $1', [id]);
             await inserirExerciciosDaRotina(conexao, id, exercicios);
         });
     });
@@ -98,11 +99,11 @@ async function atualizar(id, usuarioId, { nome, descricao, exercicios }) {
 
 // true se apagou; false se a rotina não existe ou não é do usuário.
 async function excluir(id, usuarioId) {
-    const [resultado] = await pool.query(
-        'DELETE FROM rotinas WHERE id = ? AND usuario_id = ?',
+    const resultado = await pool.query(
+        'DELETE FROM rotinas WHERE id = $1 AND usuario_id = $2',
         [id, usuarioId]
     );
-    return resultado.affectedRows > 0;
+    return resultado.rowCount > 0;
 }
 
 // Garante que todo exercicio_id da lista é do catálogo global ou do PRÓPRIO
@@ -118,11 +119,11 @@ async function garantirExerciciosPermitidos(conexao, usuarioId, exercicios) {
     const ids = Array.from(new Set(exercicios.map(ex => Number(ex.exercicio_id))));
     if (ids.some(id => !Number.isInteger(id) || id < 1)) throw new DadosInvalidosError();
 
-    const [linhas] = await conexao.query(
-        'SELECT id FROM exercicios WHERE id IN (?) AND (usuario_id IS NULL OR usuario_id = ?)',
+    const { rows } = await conexao.query(
+        'SELECT id FROM exercicios WHERE id = ANY($1::int[]) AND (usuario_id IS NULL OR usuario_id = $2)',
         [ids, usuarioId]
     );
-    if (linhas.length !== ids.length) throw new DadosInvalidosError();
+    if (rows.length !== ids.length) throw new DadosInvalidosError();
 }
 
 async function inserirExerciciosDaRotina(conexao, rotinaId, exercicios) {
@@ -133,7 +134,7 @@ async function inserirExerciciosDaRotina(conexao, rotinaId, exercicios) {
         await conexao.query(
             `INSERT INTO rotina_exercicios
                 (rotina_id, exercicio_id, ordem, series_alvo, reps_alvo_min, reps_alvo_max)
-             VALUES (?, ?, ?, ?, ?, ?)`,
+             VALUES ($1, $2, $3, $4, $5, $6)`,
             [
                 rotinaId,
                 ex.exercicio_id,

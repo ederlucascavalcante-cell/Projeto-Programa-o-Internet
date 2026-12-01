@@ -16,35 +16,36 @@ async function iniciar(usuarioId, { rotinaId, nomeTreino }) {
     return comConexao(async conexao => {
         let exerciciosDaRotina = [];
         if (rotinaId) {
-            const [rotina] = await conexao.query(
-                'SELECT id FROM rotinas WHERE id = ? AND usuario_id = ?', [rotinaId, usuarioId]
+            const rotina = await conexao.query(
+                'SELECT id FROM rotinas WHERE id = $1 AND usuario_id = $2', [rotinaId, usuarioId]
             );
-            if (rotina.length === 0) throw new NaoEncontradoError();
+            if (rotina.rows.length === 0) throw new NaoEncontradoError();
 
-            [exerciciosDaRotina] = await conexao.query(
-                'SELECT exercicio_id, ordem, series_alvo FROM rotina_exercicios WHERE rotina_id = ? ORDER BY ordem',
+            const resultadoExercicios = await conexao.query(
+                'SELECT exercicio_id, ordem, series_alvo FROM rotina_exercicios WHERE rotina_id = $1 ORDER BY ordem',
                 [rotinaId]
             );
+            exerciciosDaRotina = resultadoExercicios.rows;
         }
 
         return comTransacao(conexao, async () => {
-            const [resultadoTreino] = await conexao.query(
-                'INSERT INTO treinos_realizados (usuario_id, rotina_id, nome_treino, iniciado_em) VALUES (?, ?, ?, NOW())',
+            const resultadoTreino = await conexao.query(
+                'INSERT INTO treinos_realizados (usuario_id, rotina_id, nome_treino, iniciado_em) VALUES ($1, $2, $3, NOW()) RETURNING id',
                 [usuarioId, rotinaId || null, nomeTreino.trim()]
             );
-            const treinoId = resultadoTreino.insertId;
+            const treinoId = resultadoTreino.rows[0].id;
 
             for (const ex of exerciciosDaRotina) {
-                const [resultadoTreEx] = await conexao.query(
-                    'INSERT INTO treino_exercicios (treino_id, exercicio_id, ordem) VALUES (?, ?, ?)',
+                const resultadoTreEx = await conexao.query(
+                    'INSERT INTO treino_exercicios (treino_id, exercicio_id, ordem) VALUES ($1, $2, $3) RETURNING id',
                     [treinoId, ex.exercicio_id, ex.ordem]
                 );
-                const treinoExercicioId = resultadoTreEx.insertId;
+                const treinoExercicioId = resultadoTreEx.rows[0].id;
 
                 const numeroDeSeries = ex.series_alvo || 1; // sem meta definida, começa com 1 série em branco
                 for (let n = 1; n <= numeroDeSeries; n++) {
                     await conexao.query(
-                        'INSERT INTO treino_series (treino_exercicio_id, numero_serie) VALUES (?, ?)',
+                        'INSERT INTO treino_series (treino_exercicio_id, numero_serie) VALUES ($1, $2)',
                         [treinoExercicioId, n]
                     );
                 }
@@ -58,26 +59,26 @@ async function iniciar(usuarioId, { rotinaId, nomeTreino }) {
 // Detalhe (usado tanto pra retomar um treino em andamento quanto pra abrir um
 // item do histórico); null se não for do usuário.
 async function buscarDetalhe(id, usuarioId) {
-    const [treinos] = await pool.query(
-        'SELECT id, rotina_id, nome_treino, iniciado_em, finalizado_em, volume_total_kg, observacoes FROM treinos_realizados WHERE id = ? AND usuario_id = ?',
+    const { rows: treinos } = await pool.query(
+        'SELECT id, rotina_id, nome_treino, iniciado_em, finalizado_em, volume_total_kg, observacoes FROM treinos_realizados WHERE id = $1 AND usuario_id = $2',
         [id, usuarioId]
     );
     if (treinos.length === 0) return null;
 
-    const [exercicios] = await pool.query(
+    const { rows: exercicios } = await pool.query(
         `SELECT te.id AS treino_exercicio_id, te.ordem, e.id AS exercicio_id, e.nome
          FROM treino_exercicios te
          JOIN exercicios e ON e.id = te.exercicio_id
-         WHERE te.treino_id = ?
+         WHERE te.treino_id = $1
          ORDER BY te.ordem`,
         [id]
     );
 
-    const [series] = await pool.query(
+    const { rows: series } = await pool.query(
         `SELECT s.treino_exercicio_id, s.numero_serie, s.peso_kg, s.repeticoes, s.concluida
          FROM treino_series s
          JOIN treino_exercicios te ON te.id = s.treino_exercicio_id
-         WHERE te.treino_id = ?
+         WHERE te.treino_id = $1
          ORDER BY s.treino_exercicio_id, s.numero_serie`,
         [id]
     );
@@ -104,26 +105,26 @@ async function buscarDetalhe(id, usuarioId) {
 // Lança NaoEncontradoError se o treino não for do usuário.
 async function finalizar(id, usuarioId, { exercicios, observacoes }) {
     return comConexao(async conexao => {
-        const [treinos] = await conexao.query(
-            'SELECT id FROM treinos_realizados WHERE id = ? AND usuario_id = ?',
+        const treinos = await conexao.query(
+            'SELECT id FROM treinos_realizados WHERE id = $1 AND usuario_id = $2',
             [id, usuarioId]
         );
-        if (treinos.length === 0) throw new NaoEncontradoError();
+        if (treinos.rows.length === 0) throw new NaoEncontradoError();
 
         return comTransacao(conexao, async () => {
-            await conexao.query('DELETE FROM treino_exercicios WHERE treino_id = ?', [id]);
-            // treino_series é apagado em cascata pelo FK ON DELETE CASCADE (ver schema.sql)
+            await conexao.query('DELETE FROM treino_exercicios WHERE treino_id = $1', [id]);
+            // treino_series é apagado em cascata pelo FK ON DELETE CASCADE (ver schema_postgres.sql)
 
             let volumeTotal = 0;
 
             if (Array.isArray(exercicios)) {
                 for (let i = 0; i < exercicios.length; i++) {
                     const ex = exercicios[i];
-                    const [resultadoTreEx] = await conexao.query(
-                        'INSERT INTO treino_exercicios (treino_id, exercicio_id, ordem) VALUES (?, ?, ?)',
+                    const resultadoTreEx = await conexao.query(
+                        'INSERT INTO treino_exercicios (treino_id, exercicio_id, ordem) VALUES ($1, $2, $3) RETURNING id',
                         [id, ex.exercicio_id, i + 1]
                     );
-                    const treinoExercicioId = resultadoTreEx.insertId;
+                    const treinoExercicioId = resultadoTreEx.rows[0].id;
 
                     const seriesDoExercicio = Array.isArray(ex.series) ? ex.series : [];
                     for (let n = 0; n < seriesDoExercicio.length; n++) {
@@ -133,7 +134,7 @@ async function finalizar(id, usuarioId, { exercicios, observacoes }) {
                         const concluida = !!serie.concluida;
 
                         await conexao.query(
-                            'INSERT INTO treino_series (treino_exercicio_id, numero_serie, peso_kg, repeticoes, concluida) VALUES (?, ?, ?, ?, ?)',
+                            'INSERT INTO treino_series (treino_exercicio_id, numero_serie, peso_kg, repeticoes, concluida) VALUES ($1, $2, $3, $4, $5)',
                             [treinoExercicioId, n + 1, peso, reps, concluida]
                         );
 
@@ -143,7 +144,7 @@ async function finalizar(id, usuarioId, { exercicios, observacoes }) {
             }
 
             await conexao.query(
-                'UPDATE treinos_realizados SET finalizado_em = NOW(), volume_total_kg = ?, observacoes = ? WHERE id = ?',
+                'UPDATE treinos_realizados SET finalizado_em = NOW(), volume_total_kg = $1, observacoes = $2 WHERE id = $3',
                 [volumeTotal, observacoes || null, id]
             );
 
@@ -154,20 +155,21 @@ async function finalizar(id, usuarioId, { exercicios, observacoes }) {
 
 // Histórico (só treinos já finalizados; um treino aberto e nunca fechado não
 // deveria poluir a lista de histórico do usuário).
+// GROUP BY t.id basta no Postgres porque id é a chave primária de treinos_realizados.
 async function listarHistorico(usuarioId) {
-    const [linhas] = await pool.query(
+    const { rows } = await pool.query(
         `SELECT t.id, t.nome_treino, t.iniciado_em, t.finalizado_em, t.volume_total_kg,
                 COUNT(DISTINCT te.id) AS total_exercicios,
                 COUNT(s.id) AS total_series
          FROM treinos_realizados t
          LEFT JOIN treino_exercicios te ON te.treino_id = t.id
-         LEFT JOIN treino_series s ON s.treino_exercicio_id = te.id AND s.concluida = 1
-         WHERE t.usuario_id = ? AND t.finalizado_em IS NOT NULL
+         LEFT JOIN treino_series s ON s.treino_exercicio_id = te.id AND s.concluida = TRUE
+         WHERE t.usuario_id = $1 AND t.finalizado_em IS NOT NULL
          GROUP BY t.id
          ORDER BY t.finalizado_em DESC`,
         [usuarioId]
     );
-    return linhas;
+    return rows;
 }
 
 // Descarta um treino ainda não finalizado (usado por "Fechar Treino" sem
@@ -178,15 +180,15 @@ async function listarHistorico(usuarioId) {
 //
 // Um único DELETE em treinos_realizados basta: treino_exercicios e
 // treino_series são apagados em cascata pelas FKs ON DELETE CASCADE
-// definidas no schema (ver schema.sql) — não há necessidade de transação
-// nem de deletar tabela por tabela aqui.
+// definidas no schema (ver schema_postgres.sql) — não há necessidade de
+// transação nem de deletar tabela por tabela aqui.
 // true se descartou; false se não existe, não é do usuário ou já foi finalizado.
 async function descartarEmAndamento(id, usuarioId) {
-    const [resultado] = await pool.query(
-        'DELETE FROM treinos_realizados WHERE id = ? AND usuario_id = ? AND finalizado_em IS NULL',
+    const resultado = await pool.query(
+        'DELETE FROM treinos_realizados WHERE id = $1 AND usuario_id = $2 AND finalizado_em IS NULL',
         [id, usuarioId]
     );
-    return resultado.affectedRows > 0;
+    return resultado.rowCount > 0;
 }
 
 module.exports = { iniciar, buscarDetalhe, finalizar, listarHistorico, descartarEmAndamento };

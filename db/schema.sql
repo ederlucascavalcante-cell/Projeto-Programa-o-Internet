@@ -1,50 +1,9 @@
--- ============================================================================
--- IF FITNESS — SCHEMA DO BANCO DE DADOS (MySQL 5.7+ / MariaDB 10.3+)
--- ============================================================================
--- Este arquivo cobre: cadastro de usuário, biblioteca de exercícios (global +
--- personalizados por usuário), rotinas de treino (templates) e o histórico de
--- treinos realizados (semelhante ao "log" do Hevy).
---
--- NÃO inclui camada de acesso (nenhuma conexão, nenhuma query de aplicação) —
--- só o schema, como foi pedido. Também não modela a feature de "Personal",
--- porque ela foi removida do escopo.
---
--- Decisões de design (resumo, detalhes nos comentários de cada tabela):
---   - Agrupamentos musculares viram uma tabela de referência (grupos_musculares),
---     não um ENUM, porque enum em MySQL é essencialmente hardcoded: adicionar um
---     grupo novo exige ALTER TABLE. Isso viola aberto/fechado (a tabela devia
---     estar aberta pra extensão sem precisar ser modificada).
---   - "Exercícios" globais e "personalizados" moram na MESMA tabela
---     (exercicios.usuario_id nula = catálogo global). Criar duas tabelas
---     idênticas só pra separar "global" de "pessoal" seria duplicar a mesma
---     estrutura (viola DRY) pra resolver algo que uma coluna nula já resolve.
---   - Rotina (template) e Treino Realizado (execução/histórico) são entidades
---     SEPARADAS de propósito: uma é plano, a outra é fato consumado. Se fossem
---     a mesma tabela, editar uma rotina alteraria retroativamente o histórico
---     de treinos que a usaram — mistura responsabilidades que não deveriam
---     estar juntas (violaria responsabilidade única).
---   - Não criei tabela pra "meta de volume semanal" nem pra "frequência
---     semanal": a meta é um valor único por usuário (vira coluna em usuarios,
---     não justifica tabela própria — YAGNI) e a frequência semanal é 100%
---     derivável de treinos_realizados.data_inicio (calcular via query, não
---     duplicar o dado guardando de novo em outro lugar — DRY).
--- ============================================================================
-
 CREATE DATABASE IF NOT EXISTS railway; 
 
 USE railway;
 
 SET FOREIGN_KEY_CHECKS = 0;
 
--- ============================================================================
--- 1. USUÁRIOS
--- ============================================================================
--- Cadastro simples (nome, email, senha), sem papel de "personal" — removido
--- do escopo. `senha_hash` pressupõe hashing na aplicação (bcrypt/argon2) antes
--- do INSERT; o form atual (Pcadastro.html) usa <input type="text"> pra senha,
--- então além de não ter camada de acesso ainda, o próprio HTML vai precisar
--- virar type="password" quando essa parte for implementada — não é problema
--- do banco, mas fica registrado aqui pra não ser esquecido.
 CREATE TABLE usuarios (
     id                          INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     nome                        VARCHAR(120)    NOT NULL,
@@ -58,11 +17,7 @@ CREATE TABLE usuarios (
     CONSTRAINT uq_usuarios_email UNIQUE (email)
 ) ENGINE=InnoDB;
 
--- Dias da semana que o usuário quer treinar (0 = domingo ... 6 = sábado).
--- Diferente de meta_volume_semanal_kg, aqui é um CONJUNTO de valores, não um
--- valor único: guardar "1,3,5" numa coluna obrigaria a parsear texto e o banco
--- não conseguiria validar. Uma linha por dia escolhido resolve os dois problemas.
--- A frequência REALIZADA continua derivada de treinos_realizados (não é guardada).
+
 CREATE TABLE usuario_dias_meta (
     usuario_id  INT UNSIGNED NOT NULL,
     dia_semana  TINYINT      NOT NULL,
@@ -73,13 +28,7 @@ CREATE TABLE usuario_dias_meta (
     CONSTRAINT chk_dia_semana CHECK (dia_semana BETWEEN 0 AND 6)
 ) ENGINE=InnoDB;
 
--- ============================================================================
--- 2. GRUPOS MUSCULARES (tabela de referência)
--- ============================================================================
--- `chave` é o identificador estável usado em código (ex: 'peito', 'triceps') —
--- é o mesmo vocabulário já usado em exercicios-data.js no front-end, de
--- propósito, pra não ter duas fontes de verdade com nomes diferentes pra
--- mesma coisa. `rotulo` é só o texto de exibição (acentuado).
+
 CREATE TABLE grupos_musculares (
     id      TINYINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     chave   VARCHAR(30)  NOT NULL,
@@ -89,32 +38,6 @@ CREATE TABLE grupos_musculares (
 ) ENGINE=InnoDB;
 
 
--- ============================================================================
--- 3. EXERCÍCIOS (catálogo global + personalizados por usuário)
--- ============================================================================
--- usuario_id NULL  = exercício do catálogo global (visível pra todo mundo).
--- usuario_id != NULL = exercício personalizado, visível só pra esse usuário
---                       (é isso que a aplicação precisa garantir no WHERE:
---                       usuario_id IS NULL OR usuario_id = :usuario_logado).
---
--- Cada exercício tem exatamente UM grupo primário (por isso é coluna direta,
--- FK simples) e ZERO OU MAIS grupos secundários (por isso é tabela à parte,
--- exercicio_grupos_secundarios — cardinalidades diferentes merecem
--- modelagens diferentes, forçar os dois num único formato seria enganoso).
---
--- Repare que NÃO existe coluna de equipamento ainda. Isso foi decisão
--- explícita: o dado de equipamento no front-end hoje é inferido por
--- palavra-chave no nome (não confiável) e a busca por equipamento está
--- desativada de propósito na tela de treino ativo. Adicionar uma coluna
--- nullable "pra já deixar pronto" seria especular sobre um requisito que
--- ainda não foi validado — quando o dado de equipamento for confiável,
--- basta `ALTER TABLE exercicios ADD COLUMN equipamento_id ...`, é uma
--- migração trivial e não justifica antecipar agora (YAGNI).
---
--- `ativo`: soft delete. Um exercício pode estar em uso em treinos_realizados
--- passados; apagar a linha de verdade (DELETE) quebraria o histórico. Marcar
--- ativo=0 remove ele da biblioteca de busca sem destruir registros que
--- dependem dele.
 CREATE TABLE exercicios (
     id                  INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     usuario_id          INT UNSIGNED    NULL,
@@ -132,19 +55,9 @@ CREATE TABLE exercicios (
     INDEX idx_exercicios_usuario (usuario_id),
     INDEX idx_exercicios_nome (nome)
 
-    -- Limitação conhecida: não há UNIQUE(nome, usuario_id) impedindo nomes
-    -- duplicados no catálogo global. Em MySQL, UNIQUE trata cada NULL como
-    -- distinto dos outros, então dois exercícios globais (usuario_id NULL)
-    -- com o mesmo nome passariam pelo índice sem erro. Resolver isso exigiria
-    -- checagem na aplicação (ou um índice gerado/trigger) — não vale a pena
-    -- adicionar essa complexidade agora sem ainda ter a camada de acesso.
 ) ENGINE=InnoDB;
 
--- Grupos secundários de cada exercício (0 a N por exercício).
--- `ordem` existe porque o front-end sempre mostra o grupo primário como
--- primeira badge, mas entre os secundários a ordem também importa pra
--- manter consistência visual com o que já foi combinado (ex: "ombro, tríceps"
--- não é a mesma badge-order que "tríceps, ombro").
+
 CREATE TABLE exercicio_grupos_secundarios (
     exercicio_id    INT UNSIGNED     NOT NULL,
     grupo_id        TINYINT UNSIGNED NOT NULL,

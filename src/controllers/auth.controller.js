@@ -1,9 +1,7 @@
-// src/controllers/auth.controller.js
-// Camada HTTP da autenticação: lê a requisição, valida a entrada, chama o
-// model e decide status/mensagem. Nenhum SQL aqui.
-
 const UsuarioModel = require('../models/usuario.model');
 const { emailValido, senhaValida } = require('../validacao');
+
+const PG_UNIQUE_VIOLATION = '23505';
 
 // POST /api/auth/cadastro
 async function cadastro(req, res) {
@@ -25,7 +23,7 @@ async function cadastro(req, res) {
 
         res.status(201).json({ id, nome, email });
     } catch (erro) {
-        if (erro.code === 'ER_DUP_ENTRY') {
+        if (erro.code === PG_UNIQUE_VIOLATION) {
             return res.status(409).json({ erro: 'Já existe uma conta com esse email.' });
         }
         console.error(erro);
@@ -70,8 +68,6 @@ function logout(req, res) {
     });
 }
 
-// GET /api/auth/me — usado pelas páginas pra saber se tem alguém logado
-// (e pegar o nome, pro "Bem-vindo de volta, {nome}" de usuario.html)
 function me(req, res) {
     if (!req.session.usuarioId) {
         return res.status(401).json({ erro: 'Não autenticado.' });
