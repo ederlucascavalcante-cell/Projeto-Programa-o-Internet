@@ -1,5 +1,5 @@
 // src/models/usuario.model.js
-const bcrypt = require('bcrypt');
+const bcrypt = require('bcryptjs');
 const { pool } = require('../config/db');
 
 const SALT_ROUNDS = 10;
