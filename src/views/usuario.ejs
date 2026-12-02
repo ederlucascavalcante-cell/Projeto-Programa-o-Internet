@@ -5,20 +5,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dashboard | IF Fitness</title>
-    <link rel="stylesheet" href="style.css">
-    <link rel="icon" href="logoIF.png" type="image/jpg">
+    <link rel="stylesheet" href="/style.css">
+    <link rel="icon" href="/logoIF.png" type="image/jpg">
 </head>
 
 <body>
-    <header id="cabecalho">
-        <img src="IF Logo.png" class="logo-cabecalho" alt="Logo IF">
-        <nav class="nav-cabecalho">
-            <a href="usuario.html">Início</a>
-            <a href="meu-treino.html">Meu Treino</a>
-            <a href="perfil.html">Meu Perfil </a>
-            <a href="#" id="link-sair">Sair</a>
-        </nav>
-    </header>
+    <%- include('partials/cabecalho') %>
 
     <main id="conteudo-principal">
         <div class="dash-container">
@@ -29,7 +21,7 @@
                 <!-- Hero / Boas-Vindas -->
                 <div class="card-hero">
                     <div class="hero-texto">
-                        <h1>Bem-vindo de volta, <span class="destaque-nome" id="nome-usuario">...</span>!</h1>
+                        <h1>Bem-vindo de volta, <span class="destaque-nome"><%= nome %></span>!</h1>
                         <p>Mantenha o ritmo para alcançar seus objetivos.</p>
                     </div>
                 </div>
@@ -48,7 +40,8 @@
                     </div>
                 </div>
 
-                <!-- Lista de Rotinas Cadastradas -->
+                <!-- Lista de Rotinas Cadastradas (renderizada no servidor).
+                     "rotinas" chega como null quando a consulta falhou. -->
                 <div class="secao-rotinas">
                     <div class="secao-header">
                         <div>
@@ -59,7 +52,31 @@
                     </div>
 
                     <div id="lista-rotinas">
-                        <p class="rotinas-carregando">Carregando rotinas...</p>
+                        <% if (rotinas === null) { %>
+                            <p class="rotinas-vazio">Não foi possível carregar suas rotinas.</p>
+                        <% } else if (rotinas.length === 0) { %>
+                            <p class="rotinas-vazio">Você ainda não tem rotinas salvas.</p>
+                        <% } else { %>
+                            <% rotinas.forEach(function (rotina) { %>
+                                <div class="card-rotina" data-rotina-id="<%= rotina.id %>" data-rotina-nome="<%= rotina.nome %>">
+                                    <div class="rotina-info">
+                                        <div class="rotina-icone">🏋️‍♂️</div>
+                                        <div>
+                                            <h3><%= rotina.nome %></h3>
+                                        </div>
+                                    </div>
+                                    <div class="rotina-meta">
+                                        <span><%= rotina.total_exercicios %> Exercícios</span>
+                                        <span><%= rotina.total_series_alvo %> Séries Totais</span>
+                                    </div>
+                                    <div class="cartao-botoes-row">
+                                        <button class="btn-iniciar-treino btn-iniciar-rotina">Iniciar Treino</button>
+                                        <button class="botao-editar">Editar</button>
+                                        <button class="botao-excluir">Excluir</button>
+                                    </div>
+                                </div>
+                            <% }); %>
+                        <% } %>
                     </div>
                 </div>
 
@@ -95,12 +112,11 @@
         </div>
     </main>
 
-    <footer id="rodape">
-        <p>Para quaisquer dúvidas, relatos de experiências ou sugestões, contate o email: eder.oliveira@escolar.ifrn.edu</p>
-    </footer>
+    <%- include('partials/rodape') %>
 
-    <script src="consistencia.js"></script>
-    <script src="usuario.js"></script>
+    <script src="/sessao.js"></script>
+    <script src="/consistencia.js"></script>
+    <script src="/usuario.js"></script>
 </body>
 
 </html>

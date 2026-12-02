@@ -43,9 +43,6 @@ async function login(req, res) {
     try {
         const usuario = await UsuarioModel.autenticar(email, senha);
 
-        // Mensagem de erro genérica de propósito, tanto pra email inexistente
-        // quanto pra senha errada — não dar dica de qual dos dois está errado
-        // é o mínimo esperado pra não facilitar enumeração de emails cadastrados.
         if (!usuario) {
             return res.status(401).json({ erro: 'Email ou senha incorretos.' });
         }

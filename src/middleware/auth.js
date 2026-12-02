@@ -11,4 +11,14 @@ function exigirLogin(req, res, next) {
     next();
 }
 
-module.exports = { exigirLogin };
+// Versão para PÁGINAS: quem abre /usuario sem estar logado precisa ser levado
+// à tela de login, não ver um JSON de erro no navegador. Continua sendo uma
+// única responsabilidade (checar sessão); só muda a forma de negar o acesso.
+function exigirLoginPagina(req, res, next) {
+    if (!req.session.usuarioId) {
+        return res.redirect('/login.html');
+    }
+    next();
+}
+
+module.exports = { exigirLogin, exigirLoginPagina };

@@ -1,9 +1,4 @@
 // src/models/estatistica.model.js
-// Leituras agregadas sobre o histórico de treinos do usuário. Tudo aqui é
-// derivado de treinos_realizados / treino_series — nenhuma tabela nova
-// (DRY: guardar contadores prontos duplicaria dado que já existe e poderia
-// divergir dele). Só conta treino FINALIZADO e série CONCLUÍDA, as mesmas
-// regras que o histórico e o volume_total_kg já usam.
 
 const { pool } = require('../config/db');
 
@@ -13,18 +8,12 @@ const PESO_GRUPO_SECUNDARIO = 0.5;
 
 const SEMANAS_NO_GRAFICO = 8;
 
-// Início de cada período, calculado pelo banco (mesmo relógio do NOW() que
-// grava iniciado_em). date_trunc('week', ...) no Postgres começa na segunda
-// (igual ao WEEKDAY do MySQL, onde segunda = 0).
-// ATENÇÃO: estes valores são interpolados no SQL — por isso são constantes
-// do servidor, escolhidas por whitelist (periodoValido), nunca texto vindo do cliente.
 const INICIO_DO_PERIODO = {
     semana: "date_trunc('week', CURRENT_DATE::timestamp)",
     mes: "date_trunc('month', CURRENT_DATE::timestamp)",
     ano: "date_trunc('year', CURRENT_DATE::timestamp)"
 };
 
-// O controller TEM que chamar isto antes de passar `periodo` pra volumeMuscular.
 function periodoValido(periodo) {
     return typeof periodo === 'string' && Object.hasOwn(INICIO_DO_PERIODO, periodo);
 }
@@ -35,16 +24,11 @@ function somarDias(dataIso, dias) {
     return d.toISOString().slice(0, 10);
 }
 
-// Últimas 8 semanas (incluindo a atual), com semanas sem treino preenchidas
-// com zero: o gráfico de barras precisa do eixo contínuo, senão semana parada
-// simplesmente "some" e distorce a leitura.
 async function semanal(usuarioId) {
     const { rows: [{ segunda }] } = await pool.query(
         "SELECT to_char(date_trunc('week', CURRENT_DATE::timestamp), 'YYYY-MM-DD') AS segunda"
     );
 
-    // Duração em minutos: FLOOR(EXTRACT(EPOCH ...) / 60) equivale ao
-    // TIMESTAMPDIFF(MINUTE, ...) do MySQL (que trunca).
     const { rows: linhas } = await pool.query(
         `SELECT to_char(date_trunc('week', iniciado_em), 'YYYY-MM-DD') AS inicio,
                 COUNT(*) AS treinos,
@@ -74,8 +58,6 @@ async function semanal(usuarioId) {
     return semanas;
 }
 
-// Treinos finalizados do mês (formato AAAA-MM, já validado pelo controller),
-// um por linha; o front agrupa por dia (um dia pode ter mais de um treino).
 async function calendario(usuarioId, mes) {
     const primeiroDia = mes + '-01';
 
@@ -96,14 +78,6 @@ async function calendario(usuarioId, mes) {
     }));
 }
 
-// Séries por agrupamento muscular. Regra: cada série concluída vale 1,0 pro
-// grupo primário do exercício e 0,5 pra cada grupo secundário.
-//
-// A query conta as séries por exercício UMA vez (subquery "sx") e só depois
-// distribui o peso pelos grupos (subquery "pg" = primário ∪ secundários).
-// Assim o filtro de usuário/período/finalizado aparece em um lugar só, e os
-// pesos 1,0/0,5 entram como parâmetros em vez de números soltos no SQL.
-// (No Postgres os parâmetros do UNION precisam de cast explícito: ::numeric.)
 async function volumeMuscular(usuarioId, periodo) {
     const { rows: linhas } = await pool.query(
         `SELECT g.chave, g.rotulo, SUM(sx.total_series * pg.peso) AS series

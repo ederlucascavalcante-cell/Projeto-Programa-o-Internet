@@ -1,12 +1,8 @@
 // src/models/exercicio.model.js
-// Catálogo de exercícios (globais + personalizados do usuário) e grupos musculares.
 
 const { pool, comConexao, comTransacao } = require('../config/db');
 const { DadosInvalidosError } = require('../erros');
 
-// Catálogo global + personalizados do usuário, cada um já com o array de
-// grupos secundários embutido (evita o front-end ter que fazer N+1 chamadas
-// pra montar as badges de cada exercício).
 async function listarDisponiveis(usuarioId) {
     const { rows: exercicios } = await pool.query(
         `SELECT e.id, e.nome, e.usuario_id,
@@ -18,7 +14,6 @@ async function listarDisponiveis(usuarioId) {
         [usuarioId]
     );
 
-    // ANY($1::int[]) aceita array vazio, então não precisa do truque do [0].
     const { rows: secundarios } = await pool.query(
         `SELECT egs.exercicio_id, gm.chave, gm.rotulo
          FROM exercicio_grupos_secundarios egs
@@ -43,17 +38,11 @@ async function listarDisponiveis(usuarioId) {
     }));
 }
 
-// Os 14 grupos, pra montar os <select> de agrupamento sem precisar manter
-// uma cópia hardcoded no front.
 async function listarGruposMusculares() {
     const { rows } = await pool.query('SELECT id, chave, rotulo FROM grupos_musculares ORDER BY id');
     return rows;
 }
 
-// Cadastra exercício PERSONALIZADO (sempre com usuario_id do usuário logado;
-// não existe caminho pra criar exercício global pela API — isso é dado de
-// catálogo, curado, não input de usuário final).
-// Lança DadosInvalidosError se a chave do grupo primário não existir.
 async function criarPersonalizado(usuarioId, { nome, grupoPrimarioChave, secundarios }) {
     return comConexao(async conexao => {
         const grupoPrimario = await conexao.query(
