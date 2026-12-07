@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>IF Fitness</title>
-  <link rel="stylesheet" href="style.css">
-  <link rel="icon" href="logoIF.png" type="image/jpg">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="icon" href="/logoIF.png" type="image/jpg">
 </head>
 
 <body>
@@ -22,16 +22,14 @@
         facilitando o planejamento e o acompanhamento da evolução física.
       </h4>
         
-      <button type="button" class="button-maior" onclick="window.location.href='Pcadastro.html'">Cadastrar-se</button>
+      <button type="button" class="button-maior" onclick="window.location.href='/cadastro'">Cadastrar-se</button>
 
-      <button type="button" class="button-maior" onclick="window.location.href='login.html'">Login</button>
+      <button type="button" class="button-maior" onclick="window.location.href='/login'">Login</button>
 
     </article>
 
   </main>
 
-  <footer id="rodape">
-    <p>Para quaisquer dúvidas, relatos de experiências ou sugestões, contate o email: eder.oliveira@escolar.ifrn.edu</p>
-  </footer>
+  <%- include('partials/rodape') %>
 </body>
 </html>

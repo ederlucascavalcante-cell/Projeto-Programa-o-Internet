@@ -1,0 +1,21 @@
+<%#
+    <select> customizado de agrupamentos musculares (comportamento em AbrirMenu.js).
+    Parâmetros:
+      id           - id do elemento (obrigatório)
+      textoInicial - texto mostrado no botão (obrigatório)
+      opcaoVazia   - true: inclui uma 1ª opção ativa com data-value="" e o mesmo texto
+      multi        - true: seleção múltipla
+%>
+<div class="custom-select<%= locals.multi ? ' multi-select' : '' %>" id="<%= id %>">
+    <button type="button" class="select-btn">
+        <span class="selected-text"><%= textoInicial %></span>
+    </button>
+    <ul class="select-options">
+        <% if (locals.opcaoVazia) { %>
+        <li class="option active" data-value=""><%= textoInicial %></li>
+        <% } %>
+        <% MUSCULOS.forEach(function (musculo) { %>
+        <li class="option" data-value="<%= musculo.valor %>"><%= musculo.rotulo %></li>
+        <% }); %>
+    </ul>
+</div>

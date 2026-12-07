@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Treino em Andamento | IF Fitness</title>
+    <link rel="stylesheet" href="/style.css">
+    <link rel="icon" href="/logoIF.png" type="image/jpg">
+</head>
+
+<body>
+    <%- include('partials/cabecalho', { comSair: false }) %>
+
+    <main id="conteudo-principal">
+        <div class="treino-layout">
+
+            <!-- ===================== COLUNA PRINCIPAL ===================== -->
+            <section class="treino-coluna-principal">
+
+                <!-- Cabeçalho do treino: nome + cronômetro -->
+                <div class="treino-ativo-header">
+                    <div>
+                        <h1 id="titulo-treino">Treino Livre</h1>
+                    </div>
+                    <div class="cronometro-box">
+                        <span class="cronometro-label">Duração</span>
+                        <span class="cronometro-tempo" id="cronometro">00:00:00</span>
+                    </div>
+                </div>
+
+                <!-- Estatísticas rápidas -->
+                <div class="treino-stats-row">
+                    <div class="stat-card">
+                        <span class="stat-label">Volume Levantado</span>
+                        <strong class="stat-valor" id="volume-total">0 kg</strong>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-label">Séries Concluídas</span>
+                        <strong class="stat-valor" id="series-concluidas">0/0</strong>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-label">Exercícios</span>
+                        <strong class="stat-valor" id="total-exercicios">0</strong>
+                    </div>
+                </div>
+
+                <!-- Lista de exercícios do treino: preenchida via JS a partir da API
+                     (GET /api/treinos/:id) — não existe mais exemplo hardcoded aqui. -->
+                <div class="lista-exercicios-treino" id="lista-exercicios"></div>
+
+                <!-- Encerrar treino -->
+                <div class="treino-ativo-acoes">
+                    <button class="btn-fechar-treino" type="button" id="btn-descartar-treino">Abandonar</button>
+                    <button class="button" type="button" id="btn-fechar-treino">Registrar Treino</button>
+                </div>
+
+            </section>
+
+            <!-- ===================== SIDEBAR: BIBLIOTECA DE EXERCÍCIOS ===================== -->
+            <%- include('partials/biblioteca-lateral', { textoDestino: 'neste treino' }) %>
+
+        </div>
+    </main>
+
+    <%- include('partials/rodape') %>
+
+    <%- include('partials/modal-exercicio-personalizado') %>
+
+    <script src="/AbrirMenu.js"></script>
+    <script src="/biblioteca-exercicios.js"></script>
+    <script src="/treino-ativo.js"></script>
+</body>
+
+</html>

@@ -1,7 +1,7 @@
 // src/app.js
 // Monta o app Express (sem escutar porta — isso é do server.js).
-// Um único servidor Express serve tanto os arquivos estáticos (public/,
-// que é o front-end HTML/CSS/JS) quanto a API (/api/...).
+// Um único servidor Express serve as páginas (EJS em src/views), os arquivos
+// estáticos (public/: CSS, JS do navegador e imagens) e a API (/api/...).
 // Escolha deliberada: como front-end e back-end são a mesma origem
 // (mesmo host:porta), o cookie de sessão funciona sem nenhuma configuração
 // de CORS. Separar em dois servidores é a arquitetura "certa" pra um projeto
@@ -12,10 +12,19 @@ const path = require('path');
 const express = require('express');
 const sessao = require('./config/session');
 const rotasDaApi = require('./routes');
+const rotasDePaginas = require('./routes/paginas.routes');
+const helpersDasViews = require('./views/helpers');
 
 const PASTA_PUBLICA = path.join(__dirname, '..', 'public');
 
 const app = express();
+
+// Motor de templates: as páginas convertidas vivem em src/views/*.ejs.
+app.set('view engine', 'ejs');
+app.set('views', path.join(__dirname, 'views'));
+// Helpers de formatação ficam disponíveis em todas as views (ver src/views/helpers.js).
+Object.assign(app.locals, helpersDasViews);
+app.locals.MUSCULOS = require('./views/musculos'); // lista usada nos <select> de músculos
 
 // Sem isso, o Express gera ETag pra toda resposta (inclusive JSON de API) e,
 // quando o navegador reenvia esse ETag num If-None-Match, responde 304 SEM
@@ -31,9 +40,9 @@ app.use(sessao);
 
 app.use('/api', rotasDaApi);
 
-app.get('/', (req, res) => {
-    res.sendFile(path.join(PASTA_PUBLICA, 'inicio.html'));
-});
+// Páginas EJS (inclui "/"). Precisam vir ANTES do express.static, senão um
+// arquivo esquecido em public/ responderia no lugar da página renderizada.
+app.use(rotasDePaginas);
 
 app.use(express.static(PASTA_PUBLICA));
 

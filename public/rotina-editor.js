@@ -1,7 +1,7 @@
 // rotina-editor.js
 // Criar e editar rotina (o modelo salvo e repetível de treino).
-//   rotina-editor.html           -> cria  (POST /api/rotinas)
-//   rotina-editor.html?rotina=ID -> edita (GET + PUT /api/rotinas/:id)
+//   /rotina-editor           -> cria  (POST /api/rotinas)
+//   /rotina-editor?rotina=ID -> edita (GET + PUT /api/rotinas/:id)
 //
 // Uma rotina guarda, por exercício: nº de séries e faixa de reps. Não guarda
 // carga — a tabela rotina_exercicios não tem essa coluna.
@@ -107,12 +107,12 @@ document.addEventListener('DOMContentLoaded', async function () {
         try {
             const resposta = await fetch('/api/rotinas/' + rotinaId);
             if (resposta.status === 401) {
-                window.location.href = 'login.html';
+                window.location.href = '/login';
                 return;
             }
             if (!resposta.ok) {
                 alert('Rotina não encontrada.');
-                window.location.href = 'usuario.html';
+                window.location.href = '/usuario';
                 return;
             }
             const rotina = await resposta.json();
@@ -167,7 +167,7 @@ document.addEventListener('DOMContentLoaded', async function () {
                 })
             });
             if (resposta.status === 401) {
-                window.location.href = 'login.html';
+                window.location.href = '/login';
                 return;
             }
             if (!resposta.ok) {
@@ -175,7 +175,7 @@ document.addEventListener('DOMContentLoaded', async function () {
                 erroEl.textContent = dados.erro || 'Não foi possível salvar a rotina.';
                 return;
             }
-            window.location.href = 'usuario.html';
+            window.location.href = '/usuario';
         } catch (erro) {
             console.error(erro);
             erroEl.textContent = 'Não foi possível conectar ao servidor.';
@@ -197,7 +197,7 @@ document.addEventListener('DOMContentLoaded', async function () {
 
     document.getElementById('btn-cancelar-rotina').addEventListener('click', function () {
         if (confirm('Sair sem salvar? O que foi alterado aqui será perdido.')) {
-            window.location.href = 'usuario.html';
+            window.location.href = '/usuario';
         }
     });
 

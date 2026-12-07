@@ -1,0 +1,16 @@
+<%#
+    Cabeçalho das páginas logadas.
+    Parâmetro opcional: comSair (padrão true). As telas de treino em andamento
+    e de edição de rotina passam false, como já era antes da conversão.
+%>
+<header id="cabecalho">
+    <img src="/IF Logo.png" class="logo-cabecalho" alt="Logo IF">
+    <nav class="nav-cabecalho">
+        <a href="/usuario">Início</a>
+        <a href="/meu-treino">Meu Treino</a>
+        <a href="/perfil">Meu Perfil </a>
+        <% if (locals.comSair !== false) { %>
+        <a href="#" id="link-sair">Sair</a>
+        <% } %>
+    </nav>
+</header>

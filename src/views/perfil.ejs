@@ -5,20 +5,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Meu Perfil | IF Fitness</title>
-    <link rel="stylesheet" href="style.css">
-    <link rel="icon" href="logoIF.png" type="image/jpg">
+    <link rel="stylesheet" href="/style.css">
+    <link rel="icon" href="/logoIF.png" type="image/jpg">
 </head>
 
 <body>
-    <header id="cabecalho">
-        <img src="IF Logo.png" class="logo-cabecalho" alt="Logo IF">
-        <nav class="nav-cabecalho">
-            <a href="usuario.html">Início</a>
-            <a href="meu-treino.html">Meu Treino</a>
-            <a href="perfil.html">Meu Perfil </a>
-            <a href="#" id="link-sair">Sair</a>
-        </nav>
-    </header>
+    <%- include('partials/cabecalho') %>
 
     <main id="conteudo-principal">
         <div class="dash-container">
@@ -26,17 +18,18 @@
             <section class="feed-principal">
 
                 <!-- Hero / Banner de perfil -->
-                <div class="card-hero perfil-hero">
+                <div class="card-hero perfil-hero" id="perfil-hero"
+                     data-nome="<%= perfil.nome %>" data-email="<%= perfil.email %>" data-total-treinos="<%= perfil.total_treinos %>">
                     <div class="perfil-identidade">
-                        <div class="perfil-avatar" id="perfil-avatar">?</div>
+                        <div class="perfil-avatar" id="perfil-avatar"><%= inicialDoNome(perfil.nome) %></div>
                         <div>
-                            <h1 id="perfil-nome">...</h1>
-                            <p id="perfil-email"></p>
+                            <h1 id="perfil-nome"><%= perfil.nome %></h1>
+                            <p id="perfil-email"><%= perfil.email %></p>
                             <button type="button" class="btn-novo perfil-btn-editar" id="btn-editar-perfil">Editar Perfil</button>
                         </div>
                     </div>
                     <div class="perfil-metrica">
-                        <strong id="perfil-total-treinos">0</strong>
+                        <strong id="perfil-total-treinos"><%= formatarNumero(perfil.total_treinos) %></strong>
                         <span>treinos realizados</span>
                     </div>
                 </div>
@@ -101,9 +94,7 @@
         </div>
     </main>
 
-    <footer id="rodape">
-        <p>Para quaisquer dúvidas, relatos de experiências ou sugestões, contate o email: eder.oliveira@escolar.ifrn.edu</p>
-    </footer>
+    <%- include('partials/rodape') %>
 
     <!-- ===================== MODAL: EDITAR PERFIL ===================== -->
     <div class="modal-overlay" id="modal-perfil-overlay" hidden>
@@ -131,9 +122,9 @@
         </div>
     </div>
 
-    <script src="sessao.js"></script>
-    <script src="perfil-graficos.js"></script>
-    <script src="perfil.js"></script>
+    <script src="/sessao.js"></script>
+    <script src="/perfil-graficos.js"></script>
+    <script src="/perfil.js"></script>
 </body>
 
 </html>

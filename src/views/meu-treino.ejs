@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Meu Treino | IF Fitness</title>
+    <link rel="stylesheet" href="/style.css">
+    <link rel="icon" href="/logoIF.png" type="image/jpg">
+</head>
+
+<body>
+    <%- include('partials/cabecalho') %>
+
+    <main id="conteudo-principal">
+        <div class="historico-container">
+            <h1>Histórico de Treinos</h1>
+
+            <!-- Lista renderizada no servidor. "treinos" chega como null quando
+                 a consulta falhou. O detalhe de cada treino continua sendo
+                 carregado sob demanda por meu-treino.js (só quando o item é aberto). -->
+            <div id="lista-historico">
+                <% if (treinos === null) { %>
+                    <p class="rotinas-vazio">Não foi possível carregar o histórico.</p>
+                <% } else if (treinos.length === 0) { %>
+                    <p class="rotinas-vazio">Você ainda não fechou nenhum treino.</p>
+                <% } else { %>
+                    <% treinos.forEach(function (treino) { %>
+                        <div class="historico-item" data-treino-id="<%= treino.id %>">
+                            <button type="button" class="historico-item-cabecalho">
+                                <div>
+                                    <h3><%= treino.nome_treino %></h3>
+                                    <span class="historico-item-data"><%= formatarDataHora(treino.finalizado_em) %></span>
+                                </div>
+                                <div class="historico-item-resumo">
+                                    <span><%= treino.total_exercicios %> exercícios</span>
+                                    <span><%= treino.total_series %> séries</span>
+                                    <strong><%= formatarNumero(treino.volume_total_kg) %> kg</strong>
+                                </div>
+                            </button>
+                            <div class="historico-item-detalhe" hidden></div>
+                        </div>
+                    <% }); %>
+                <% } %>
+            </div>
+        </div>
+    </main>
+
+    <%- include('partials/rodape') %>
+
+    <script src="/sessao.js"></script>
+    <script src="/meu-treino.js"></script>
+</body>
+
+</html>

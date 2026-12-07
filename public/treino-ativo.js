@@ -18,7 +18,7 @@ document.addEventListener('DOMContentLoaded', async function () {
         // que já redireciona pra cá com ?treino=ID. Chegar aqui sem id
         // significa que alguém abriu a URL direto, sem esse passo.
         alert('Nenhum treino em andamento. Volte e clique em "Iniciar Treino".');
-        window.location.href = 'usuario.html';
+        window.location.href = '/usuario';
         return;
     }
 
@@ -169,12 +169,12 @@ document.addEventListener('DOMContentLoaded', async function () {
         try {
             const resposta = await fetch('/api/treinos/' + treinoId);
             if (resposta.status === 401) {
-                window.location.href = 'login.html';
+                window.location.href = '/login';
                 return;
             }
             if (!resposta.ok) {
                 alert('Treino não encontrado.');
-                window.location.href = 'usuario.html';
+                window.location.href = '/usuario';
                 return;
             }
             const treino = await resposta.json();
@@ -300,7 +300,7 @@ document.addEventListener('DOMContentLoaded', async function () {
 
         if (atualizarRotina) await atualizarRotinaComTreino(exercicios);
 
-        window.location.href = 'meu-treino.html';
+        window.location.href = '/meu-treino';
     });
 
     // ==========================================================================
@@ -314,7 +314,7 @@ document.addEventListener('DOMContentLoaded', async function () {
         } catch (erro) {
             console.error(erro);
         }
-        window.location.href = 'usuario.html';
+        window.location.href = '/usuario';
     });
 
     // ==========================================================================

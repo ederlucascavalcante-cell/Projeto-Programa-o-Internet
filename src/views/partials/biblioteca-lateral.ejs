@@ -1,0 +1,35 @@
+<%# Parâmetro: textoDestino ("nesta rotina" / "neste treino"). Comportamento: biblioteca-exercicios.js %>
+            <aside class="treino-sidebar">
+
+                <!-- Estado padrão: só o botão de abrir a biblioteca -->
+                <div class="widget-card" id="widget-adicionar-exercicio">
+                    <h3>Adicionar Exercício</h3>
+                    <p class="sidebar-adicionar-desc">Busque na biblioteca e inclua um novo exercício <%= textoDestino %>.</p>
+                    <button class="btn-adicionar-exercicio" type="button" id="btn-abrir-biblioteca">+ Adicionar Exercício</button>
+                </div>
+
+                <!-- Painel da biblioteca, some por padrão -->
+                <div class="widget-card biblioteca-painel" id="biblioteca-painel" hidden style="display: none;">
+                    <div class="biblioteca-header">
+                        <h3>Biblioteca</h3>
+                        <button type="button" class="btn-fechar-biblioteca" id="btn-fechar-biblioteca" aria-label="Fechar biblioteca">✕</button>
+                    </div>
+
+                    <button type="button" class="btn-exercicio-personalizado" id="btn-abrir-personalizado">
+                        + Exercício personalizado
+                    </button>
+
+                    <%- include('select-musculos', { id: 'select-filtro-musculo', textoInicial: 'Todos os músculos', opcaoVazia: true }) %>
+
+                    <div class="biblioteca-busca">
+                        <span class="biblioteca-busca-icone">🔍</span>
+                        <input type="text" id="input-busca-exercicio" placeholder="Buscar exercício">
+                        <button type="button" class="btn-limpar-busca" id="btn-limpar-busca" aria-label="Limpar busca">✕</button>
+                    </div>
+
+                    <div class="biblioteca-lista" id="biblioteca-lista">
+                        <!-- Preenchido dinamicamente via biblioteca-exercicios.js -->
+                    </div>
+                </div>
+
+            </aside>

@@ -72,7 +72,7 @@ const Biblioteca = (function () {
         try {
             const resposta = await fetch('/api/exercicios');
             if (resposta.status === 401) {
-                window.location.href = 'login.html';
+                window.location.href = '/login';
                 return false;
             }
             exerciciosDisponiveis = await resposta.json();

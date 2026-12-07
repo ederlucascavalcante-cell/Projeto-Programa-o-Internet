@@ -29,7 +29,7 @@ document.getElementById('forms').addEventListener('submit', async function (even
             return;
         }
 
-        window.location.href = 'usuario.html';
+        window.location.href = '/usuario';
     } catch (erro) {
         console.error(erro);
         alert('Não foi possível conectar ao servidor. Tente novamente.');

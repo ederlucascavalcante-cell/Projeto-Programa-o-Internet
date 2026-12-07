@@ -1,0 +1,38 @@
+    <!-- ===================== MODAL: EXERCÍCIO PERSONALIZADO ===================== -->
+    <div class="modal-overlay" id="modal-personalizado-overlay" hidden>
+        <div class="modal-personalizado">
+            <div class="modal-header">
+                <h3>Exercício Personalizado</h3>
+                <button type="button" class="btn-fechar-modal" id="btn-fechar-modal" aria-label="Fechar">✕</button>
+            </div>
+
+            <form id="form-exercicio-personalizado">
+                <fieldset>
+                    <div class="campo">
+                        <label for="pers-nome-exercicio">Nome do Exercício:</label>
+                        <input type="text" id="pers-nome-exercicio" placeholder="Ex: Supino Reto">
+                        <span id="pers-nome-erro" class="erro"></span>
+                    </div>
+                </fieldset>
+
+                <fieldset>
+                    <div class="campo">
+                        <label>Agrupamento primário: </label>
+                    </div>
+
+                    <%- include('select-musculos', { id: 'pers-select-primario', textoInicial: 'Selecione um agrupamento', opcaoVazia: true }) %>
+                    <span id="pers-primario-erro" class="erro"></span>
+                </fieldset>
+
+                <fieldset>
+                    <div class="campo">
+                        <label>Agrupamentos secundários: </label>
+                    </div>
+
+                    <%- include('select-musculos', { id: 'pers-select-secundario', textoInicial: 'Nenhum agrupamento selecionado', multi: true }) %>
+                </fieldset>
+
+                <button type="submit" class="btn-salvar-personalizado">Cadastrar Exercício</button>
+            </form>
+        </div>
+    </div>

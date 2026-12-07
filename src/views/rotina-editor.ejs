@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rotina | IF Fitness</title>
+    <link rel="stylesheet" href="/style.css">
+    <link rel="icon" href="/logoIF.png" type="image/jpg">
+</head>
+
+<body>
+    <%- include('partials/cabecalho', { comSair: false }) %>
+
+    <main id="conteudo-principal">
+        <div class="treino-layout">
+
+            <!-- ===================== COLUNA PRINCIPAL ===================== -->
+            <section class="treino-coluna-principal">
+
+                <div class="treino-ativo-header">
+                    <div>
+                        <h1 id="titulo-rotina">Nova Rotina</h1>
+                    </div>
+                </div>
+
+                <div class="widget-card">
+                    <div class="campo">
+                        <label for="rotina-nome">Nome da rotina:</label>
+                        <input type="text" id="rotina-nome" placeholder="Ex: Treino A - Peito e Tríceps" maxlength="150">
+                    </div>
+                    <div class="campo">
+                        <label for="rotina-descricao">Descrição (opcional):</label>
+                        <textarea id="rotina-descricao" placeholder="Ex: Foco em hipertrofia, 4x por semana"></textarea>
+                    </div>
+                </div>
+
+                <!-- Cards preenchidos via JS (rotina-editor.js) -->
+                <div class="lista-exercicios-treino" id="lista-exercicios-rotina"></div>
+                <p class="rotina-vazia" id="rotina-vazia">Nenhum exercício ainda. Use a biblioteca ao lado para adicionar.</p>
+
+                <span class="rotina-erro" id="rotina-erro"></span>
+
+                <div class="treino-ativo-acoes">
+                    <button class="btn-fechar-treino" type="button" id="btn-cancelar-rotina">Cancelar</button>
+                    <button class="button" type="button" id="btn-salvar-rotina">Salvar Rotina</button>
+                </div>
+
+            </section>
+
+            <!-- ===================== SIDEBAR: BIBLIOTECA DE EXERCÍCIOS ===================== -->
+            <%- include('partials/biblioteca-lateral', { textoDestino: 'nesta rotina' }) %>
+
+        </div>
+    </main>
+
+    <%- include('partials/rodape') %>
+
+    <%- include('partials/modal-exercicio-personalizado') %>
+
+    <script src="/AbrirMenu.js"></script>
+    <script src="/biblioteca-exercicios.js"></script>
+    <script src="/rotina-editor.js"></script>
+</body>
+
+</html>

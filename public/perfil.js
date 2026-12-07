@@ -6,8 +6,8 @@
 
 document.addEventListener('DOMContentLoaded', async function () {
 
-    const usuario = await exigirSessao();
-    if (!usuario) return;
+    // Login checado pelo servidor (exigirLoginPagina); nome, e-mail e total de
+    // treinos do hero já vêm renderizados em perfil.ejs.
     ligarLogout();
 
     // ---------- Utilitários ----------
@@ -63,22 +63,19 @@ document.addEventListener('DOMContentLoaded', async function () {
 
     // ---------- Hero: nome, e-mail, total de treinos ----------
 
-    let perfilAtual = { nome: usuario.nome, email: '', total_treinos: 0 };
+    // Estado inicial lido dos data-attributes que o servidor colocou no hero.
+    const heroEl = document.getElementById('perfil-hero');
+    let perfilAtual = {
+        nome: heroEl.dataset.nome,
+        email: heroEl.dataset.email,
+        total_treinos: Number(heroEl.dataset.totalTreinos)
+    };
 
     function renderizarPerfil() {
         document.getElementById('perfil-nome').textContent = perfilAtual.nome;
         document.getElementById('perfil-email').textContent = perfilAtual.email;
         document.getElementById('perfil-total-treinos').textContent = numero(perfilAtual.total_treinos, 0);
         document.getElementById('perfil-avatar').textContent = perfilAtual.nome.trim().charAt(0).toUpperCase() || '?';
-    }
-
-    async function carregarPerfil() {
-        try {
-            perfilAtual = await buscarJson('/api/perfil');
-            renderizarPerfil();
-        } catch (erro) {
-            console.error(erro);
-        }
     }
 
     // ---------- Modal: editar perfil ----------
@@ -158,7 +155,7 @@ document.addEventListener('DOMContentLoaded', async function () {
         }
     });
 
-    // Vindo do atalho "Registrar Peso Atual" de usuario.html: já deixa o campo
+    // Vindo do atalho "Registrar Peso Atual" da página /usuario: já deixa o campo
     // em foco (e rola até ele) em vez de a pessoa ter que procurá-lo na página.
     if (window.location.hash === '#registrar-peso') inputPeso.focus();
 
@@ -280,7 +277,7 @@ document.addEventListener('DOMContentLoaded', async function () {
     function desenharCalendario() {
         const prefixo = chaveMes(mesExibido);
         const hojeChave = hoje.getFullYear() + '-' + doisDigitos(hoje.getMonth() + 1) + '-' + doisDigitos(hoje.getDate());
-        const diaDaSemanaDoDia1 = new Date(mesExibido.ano, mesExibido.mes, 1).getDay(); // 0 = domingo, igual ao widget de usuario.html
+        const diaDaSemanaDoDia1 = new Date(mesExibido.ano, mesExibido.mes, 1).getDay(); // 0 = domingo, igual ao widget da página /usuario
         const diasNoMes = new Date(mesExibido.ano, mesExibido.mes + 1, 0).getDate();
 
         calendarioGridEl.innerHTML = '';
@@ -337,8 +334,6 @@ document.addEventListener('DOMContentLoaded', async function () {
     btnMesSeguinte.addEventListener('click', function () { mudarMes(1); });
 
     // ---------- Início ----------
-    renderizarPerfil();
-    carregarPerfil();
     carregarPeso();
     carregarSemanal();
     carregarVolumeMuscular('semana');
