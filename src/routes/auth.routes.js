@@ -1,5 +1,4 @@
 // src/routes/auth.routes.js
-// Só mapeia URL -> controller (nenhuma regra aqui).
 const express = require('express');
 const controller = require('../controllers/auth.controller');
 

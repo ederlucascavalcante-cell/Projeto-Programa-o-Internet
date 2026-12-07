@@ -1,17 +1,7 @@
 // src/models/treino.model.js
-// Treinos realizados (histórico) e em andamento: treinos_realizados ->
-// treino_exercicios -> treino_series. Toda query filtra também por usuario_id
-// (autorização, mesma lógica explicada em rotina.model.js).
-
 const { pool, comConexao, comTransacao } = require('../config/db');
 const { NaoEncontradoError } = require('../erros');
 
-// Inicia um treino. Se vier rotinaId, copia os exercícios (e cria as linhas de
-// série vazias, uma por series_alvo) da rotina pro treino, pra tela de treino
-// ativo já abrir preenchida — é exatamente o que "Iniciar Treino Agora" em
-// cima de um card de rotina precisa fazer. Sem rotinaId, o treino nasce vazio
-// (o caso "treino em branco" que já era intencional na tela treino-ativo.html).
-// Lança NaoEncontradoError se a rotina não existir ou não for do usuário.
 async function iniciar(usuarioId, { rotinaId, nomeTreino }) {
     return comConexao(async conexao => {
         let exerciciosDaRotina = [];

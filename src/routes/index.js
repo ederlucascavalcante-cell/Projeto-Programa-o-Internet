@@ -1,6 +1,4 @@
 // src/routes/index.js
-// Único lugar que diz qual prefixo da API pertence a qual grupo de rotas.
-// Adicionar um recurso novo = uma linha aqui + os arquivos dele.
 
 const express = require('express');
 

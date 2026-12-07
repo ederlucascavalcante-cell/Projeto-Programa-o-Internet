@@ -1,20 +1,14 @@
 // src/controllers/perfil.controller.js
-// Dados da conta do usuário logado (nome, e-mail) e registro de peso corporal.
-// Estatísticas de treino ficam em estatisticas.controller.js: são leituras
-// agregadas sobre o histórico, uma responsabilidade diferente de "cuidar dos
-// dados da conta".
-
 const UsuarioModel = require('../models/usuario.model');
 const PesoCorporalModel = require('../models/peso-corporal.model');
 const { emailValido } = require('../validacao');
 
-const NOME_MAX = 120;   // VARCHAR(120) em usuarios.nome
-const EMAIL_MAX = 190;  // VARCHAR(190) em usuarios.email
+const NOME_MAX = 120;
+const EMAIL_MAX = 190;
 const PESO_MIN_KG = 20;
 const PESO_MAX_KG = 500;
 
-// GET /api/perfil — nome, e-mail e total de treinos finalizados (a métrica
-// do hero). /api/auth/me não serve aqui: só devolve id e nome.
+// GET /api/perfil
 async function obter(req, res) {
     try {
         const perfil = await UsuarioModel.buscarPerfil(req.session.usuarioId);
@@ -26,8 +20,7 @@ async function obter(req, res) {
     }
 }
 
-// PUT /api/perfil — atualiza nome e e-mail. Senha fica de fora de propósito:
-// ninguém pediu troca de senha nesta tela (YAGNI).
+// PUT /api/perfil
 async function atualizar(req, res) {
     const nome = ((req.body || {}).nome || '').trim();
     const email = ((req.body || {}).email || '').trim().toLowerCase();
@@ -40,8 +33,6 @@ async function atualizar(req, res) {
 
     try {
         await UsuarioModel.atualizarPerfil(req.session.usuarioId, { nome, email });
-        // /api/auth/me lê o nome da sessão; sem atualizar aqui, o "Bem-vindo,
-        // {nome}" de usuario.html continuaria mostrando o nome antigo.
         req.session.usuarioNome = nome;
         res.json({ nome, email });
     } catch (erro) {

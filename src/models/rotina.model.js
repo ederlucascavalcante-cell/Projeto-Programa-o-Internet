@@ -1,18 +1,7 @@
 // src/models/rotina.model.js
-// Rotinas (modelos de treino) e seus exercícios.
-//
-// Toda query que recebe o id de uma rotina também filtra por "usuario_id".
-// Isso não é redundância — sem isso, qualquer usuário logado poderia editar
-// ou apagar a rotina de outro só adivinhando o id (autenticação garante
-// "alguém está logado", não garante "esse alguém pode mexer nisso aqui";
-// essa segunda checagem é autorização, e cada consulta precisa da sua).
-
 const { pool, comConexao, comTransacao } = require('../config/db');
 const { NaoEncontradoError, DadosInvalidosError } = require('../erros');
 
-// Lista as rotinas do usuário, com contadores (o "4 Exercícios / 12 Séries
-// Totais" que já existe nos cards de usuario.html).
-// GROUP BY r.id basta no Postgres porque id é a chave primária de rotinas.
 async function listarPorUsuario(usuarioId) {
     const { rows } = await pool.query(
         `SELECT r.id, r.nome, r.descricao, r.criado_em,
@@ -28,7 +17,6 @@ async function listarPorUsuario(usuarioId) {
     return rows;
 }
 
-// Detalhe de uma rotina com seus exercícios em ordem; null se não for do usuário.
 async function buscarDetalhe(id, usuarioId) {
     const { rows: rotinas } = await pool.query(
         'SELECT id, nome, descricao FROM rotinas WHERE id = $1 AND usuario_id = $2',
@@ -50,10 +38,6 @@ async function buscarDetalhe(id, usuarioId) {
     return { ...rotinas[0], exercicios };
 }
 
-// Cria rotina + lista de exercícios numa transação: se a inserção de um
-// exercício falhar no meio, a rotina inteira não fica meio-criada no banco
-// (rollback), em vez de deixar um registro inconsistente.
-// Lança DadosInvalidosError se algum exercício da lista não puder ser usado.
 async function criar(usuarioId, { nome, descricao, exercicios }) {
     return comConexao(async conexao => {
         await garantirExerciciosPermitidos(conexao, usuarioId, exercicios);
@@ -71,12 +55,6 @@ async function criar(usuarioId, { nome, descricao, exercicios }) {
     });
 }
 
-// Atualiza nome/descrição e SUBSTITUI a lista de exercícios inteira (apaga os
-// antigos, insere os novos). É mais simples e menos sujeito a bug do que
-// tentar calcular um "diff" entre lista antiga e nova (quem mudou de posição,
-// quem foi removido, quem é novo) — pra uma rotina com no máximo umas duas
-// dezenas de exercícios, o custo de recriar tudo a cada edição é irrelevante.
-// Lança NaoEncontradoError (rotina não é do usuário) ou DadosInvalidosError.
 async function atualizar(id, usuarioId, { nome, descricao, exercicios }) {
     return comConexao(async conexao => {
         const rotinas = await conexao.query(
@@ -97,7 +75,6 @@ async function atualizar(id, usuarioId, { nome, descricao, exercicios }) {
     });
 }
 
-// true se apagou; false se a rotina não existe ou não é do usuário.
 async function excluir(id, usuarioId) {
     const resultado = await pool.query(
         'DELETE FROM rotinas WHERE id = $1 AND usuario_id = $2',
@@ -106,13 +83,6 @@ async function excluir(id, usuarioId) {
     return resultado.rowCount > 0;
 }
 
-// Garante que todo exercicio_id da lista é do catálogo global ou do PRÓPRIO
-// usuário. A FK do banco só confirma que o exercício existe — sem esta checagem,
-// quem chamasse a API direto poderia colocar na sua rotina o exercício
-// personalizado de outro usuário (mesma lógica de "autenticação não é
-// autorização" explicada no topo deste arquivo).
-// Não filtra por `ativo`: um exercício desativado pode continuar numa rotina
-// antiga, e editar essa rotina não pode passar a falhar por causa disso.
 async function garantirExerciciosPermitidos(conexao, usuarioId, exercicios) {
     if (!Array.isArray(exercicios) || exercicios.length === 0) return;
 

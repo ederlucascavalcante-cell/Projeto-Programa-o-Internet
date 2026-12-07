@@ -72,9 +72,6 @@ CREATE TABLE exercicio_grupos_secundarios (
 ) ENGINE=InnoDB;
 
 
--- ============================================================================
--- 4. ROTINAS (templates de treino — o que aparece em "Minhas Rotinas")
--- ============================================================================
 CREATE TABLE rotinas (
     id              INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     usuario_id      INT UNSIGNED    NOT NULL,
@@ -90,11 +87,7 @@ CREATE TABLE rotinas (
     INDEX idx_rotinas_usuario (usuario_id)
 ) ENGINE=InnoDB;
 
--- Exercícios planejados dentro de uma rotina, com meta de séries/reps.
--- series_alvo / reps_alvo_* são NULL-áveis de propósito: nem toda rotina
--- precisa nascer com metas definidas, e forçar valores obrigatórios aqui
--- bloquearia o caso de uso "só quero montar a lista de exercícios agora e
--- definir a meta depois".
+
 CREATE TABLE rotina_exercicios (
     id              INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     rotina_id       INT UNSIGNED     NOT NULL,
@@ -114,23 +107,6 @@ CREATE TABLE rotina_exercicios (
 ) ENGINE=InnoDB;
 
 
--- ============================================================================
--- 5. TREINOS REALIZADOS (histórico — a tela treino-ativo.html "fechada")
--- ============================================================================
--- rotina_id é NULL-ável porque a tela de treino ativo foi desenhada pra poder
--- começar em branco, sem nenhuma rotina associada (decisão já tomada no
--- front-end). `nome_treino` guarda uma CÓPIA do nome no momento do treino —
--- não um lookup ao vivo em rotinas.nome — porque se o usuário renomear ou
--- apagar a rotina depois, o histórico não pode mudar de nome ou virar
--- referência quebrada. Rotina é o plano; treino_realizado é o fato, e fato
--- não muda com o plano.
---
--- volume_total_kg é uma cache: dá pra recalcular somando
--- treino_series.peso_kg * repeticoes de todas as séries concluídas desse
--- treino, mas isso é caro de repetir toda vez que a tela de histórico lista
--- dezenas de treinos passados. Cache calculado uma vez, no fechamento do
--- treino, é uma troca consciente de DRY por performance de leitura — não é
--- a mesma coisa que duplicar dado por preguiça.
 CREATE TABLE treinos_realizados (
     id                  INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     usuario_id          INT UNSIGNED    NOT NULL,
@@ -149,10 +125,7 @@ CREATE TABLE treinos_realizados (
     INDEX idx_treinos_usuario_data (usuario_id, iniciado_em)
 ) ENGINE=InnoDB;
 
--- Exercícios que de fato entraram num treino realizado — não é o mesmo que
--- rotina_exercicios (aquilo é plano; isto é execução, pode ter exercícios
--- que nem estavam na rotina original, porque a tela permite adicionar
--- exercício avulso no meio do treino).
+
 CREATE TABLE treino_exercicios (
     id              INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     treino_id       INT UNSIGNED     NOT NULL,
@@ -168,12 +141,7 @@ CREATE TABLE treino_exercicios (
     INDEX idx_trex_exercicio (exercicio_id)
 ) ENGINE=InnoDB;
 
--- Cada linha da tabela de séries que aparece em treino-ativo.html
--- (peso, reps, se foi marcada como concluída). `concluida` existe porque o
--- front-end permite adicionar uma série e deixar peso/reps em branco sem
--- marcar o check — ela existe na UI mas não conta pro volume. Sem essa
--- coluna não daria pra distinguir "série feita com peso 0" de "série que o
--- usuário nem chegou a fazer".
+
 CREATE TABLE treino_series (
     id                  INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     treino_exercicio_id INT UNSIGNED    NOT NULL,
@@ -189,13 +157,6 @@ CREATE TABLE treino_series (
 ) ENGINE=InnoDB;
 
 
--- ============================================================================
--- 6. REGISTROS DE PESO CORPORAL
--- ============================================================================
--- Suporta o botão "Registrar Peso Atual" que já existe na sidebar de
--- usuario.html. Um registro por (usuario, dia) — se a intenção futura for
--- permitir múltiplas pesagens no mesmo dia, é só remover o UNIQUE abaixo;
--- deixei porque hoje a UI sugere "peso do dia", não "peso da hora".
 CREATE TABLE registros_peso_corporal (
     id              INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     usuario_id      INT UNSIGNED    NOT NULL,
@@ -208,15 +169,6 @@ CREATE TABLE registros_peso_corporal (
     CONSTRAINT uq_pesocorp_usuario_dia UNIQUE (usuario_id, registrado_em)
 ) ENGINE=InnoDB;
 
-
--- ============================================================================
--- 7. SEED — dados iniciais
--- ============================================================================
--- Os 14 grupos musculares e os 122 exercícios do catálogo global vêm do MESMO
--- .txt que já virou exercicios-data.js no front-end (script Python usado só
--- pra gerar estes INSERTs a partir do JSON parseado, não reescrevi os dados
--- na mão) — evita ter duas listas divergentes de exercícios em lugares
--- diferentes do projeto.
 
 INSERT INTO grupos_musculares (id, chave, rotulo) VALUES
 (1, 'peito', 'Peito'),
@@ -493,10 +445,6 @@ INSERT INTO exercicio_grupos_secundarios (exercicio_id, grupo_id, ordem) VALUES
 (119, 11, 1),
 (120, 11, 1);
 
--- Corrige o próximo AUTO_INCREMENT de exercicios, já que os 122 IDs acima
--- foram inseridos explicitamente (não via auto-incremento) para poderem ser
--- referenciados diretamente pelas linhas de exercicio_grupos_secundarios logo
--- acima, sem precisar de subqueries por nome.
 ALTER TABLE exercicios AUTO_INCREMENT = 123;
 
 SET FOREIGN_KEY_CHECKS = 1;
